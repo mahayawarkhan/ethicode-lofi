@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EthiCode lo-fi</title>
+<meta name="claude:search" content="A low-fidelity, wireframe-style prototype of a guardrailed app builder for teens: add a photo of a paper sketch, decide each data choice with three questions (who owns the data, who could be harmed, who benefits), then build a simple working app from blocks and download it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a wireframe on the workshop table: plain, honest, unfinished on purpose.
+   IDEA: a paper wireframe; black ink boxes, one yellow highlighter for "you decide".
+   PICTURE: the decision card and the little phone that grows from it.
+   COLOUR and TYPE: paper white, ink black, grey fills; three small question tabs (blue, red, green) always with words; Patrick Hand headings, system sans body.
+   LAYOUT: three steps, one workspace each, one main button bottom right. */
+:root{color-scheme:light dark;--bg:#fbfbf8;--ink:#1b1b1b;--mute:#555;--line:#1b1b1b;--fill:#efefea;--hl:#ffe45c;--own:#2457c5;--harm:#b8322a;--ben:#18734c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171716;--ink:#efefe9;--mute:#b5b5ad;--line:#efefe9;--fill:#2a2a27;--own:#86a9ff;--harm:#ff8f86;--ben:#73d3a8}}
+:root[data-theme=dark]{--bg:#171716;--ink:#efefe9;--mute:#b5b5ad;--line:#efefe9;--fill:#2a2a27;--own:#86a9ff;--harm:#ff8f86;--ben:#73d3a8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Patrick Hand','Comic Sans MS',system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:2.75rem;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:0 1rem;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:.4rem}
+button:hover{background:var(--fill)}
+.pri{background:var(--ink);color:var(--bg)}.pri:hover{background:var(--ink);opacity:.88}
+:focus-visible{outline:3px solid var(--own);outline-offset:3px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.small{font-size:.875rem;color:var(--mute)}
+.hl{background:linear-gradient(transparent 40%,var(--hl) 40%,var(--hl) 88%,transparent 88%);color:#1b1b1b;padding:0 .15em}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{border-bottom:2px solid var(--line);padding:.9rem max(4vw,1rem)}
+.top{max-width:72rem;margin:auto;display:flex;flex-wrap:wrap;gap:.6rem 1.5rem;align-items:center;justify-content:space-between}
+.top h1{font-size:1.9rem}
+.rule{margin:0;font-weight:700}
+.steptxt{max-width:72rem;margin:.3rem auto 0;font-weight:700;color:var(--mute)}
+.steps li{border:2px dashed var(--line);border-radius:8px;padding:.35rem .7rem;font-weight:600;color:var(--mute);white-space:nowrap}
+.steps li.done{border-style:solid;color:var(--ink)}
+.steps li[aria-current]{border-style:solid;background:var(--ink);color:var(--bg)}
+main{max-width:72rem;margin:auto;padding:1.5rem max(4vw,1rem) 2rem}
+.head{margin-bottom:1.1rem}.head h2{font-size:2.3rem;outline:none}.head p{margin:.2rem 0 0;color:var(--mute)}
+.box{border:2px solid var(--line);border-radius:10px;padding:1.1rem;background:var(--bg)}
+.box h3{font-size:1.5rem;margin-bottom:.5rem}
+.bar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;margin-top:1.3rem;padding-top:1rem;border-top:2px dashed var(--line)}
+.bar .pri{min-height:3.1rem;padding:0 1.4rem}
+.err{color:var(--harm);font-weight:700;margin:.4rem 0 0;font-size:.9375rem}.err:empty{display:none}
+.inp{width:100%;border:2px solid var(--line);border-radius:8px;padding:.6rem .7rem;background:var(--bg);font-size:1rem}
+textarea.inp{min-height:4.5rem;resize:vertical;line-height:1.45}
+.lbl{display:block;font-weight:700;margin:0 0 .3rem}
+</style>
+<header>
+  <div class="top"><h1>EthiCode</h1><p class="rule">The builder draws. <span class="hl">You decide.</span></p></div>
+  <p class="steptxt" id="steps"></p>
+</header>
+<main id="main">
+<div class="sr" id="live" aria-live="polite"></div>
+
+<style>
+#s1>*{max-width:40rem;margin-inline:auto}#s1>textarea{display:block}
+@media(max-width:52rem){.two{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--line);border-radius:10px;min-height:16rem;display:grid;place-items:center;text-align:center;padding:1rem;gap:.6rem}
+.drop.over{background:var(--fill)}
+.up{display:inline-flex;align-items:center;min-height:3rem;padding:0 1.3rem;border:2px solid var(--line);border-radius:8px;background:var(--hl);color:#1b1b1b;font-weight:700;cursor:pointer}
+.up:has(input:focus-visible){outline:3px solid var(--own);outline-offset:3px}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin:0;padding:0;list-style:none}
+.thumbs img,.thumbs svg{width:12rem;max-width:100%;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--line);border-radius:6px;background:#fbfaf6;display:block}
+.linkbtn{border:0;background:none;padding:0;min-height:2rem;text-decoration:underline}
+.qs{list-style:none;margin:.4rem 0 0;padding:0;display:grid;gap:.35rem}
+.qs li{border-left:6px solid var(--c);padding:.2rem .6rem;font-weight:700}
+</style>
+<section id="s1" aria-labelledby="h1s">
+  <div class="head"><h2 id="h1s" tabindex="-1">Your sketch</h2></div>
+  <div class="drop" id="drop">
+    <ul class="thumbs" id="thumbs" aria-label="Your sketch"></ul>
+    <div><label class="up">Add a photo<input type="file" id="file" accept="image/*,.heic,.heif" multiple></label>
+    <p class="small" style="margin:.5rem 0 0">Photos are never saved. <button class="linkbtn" id="useJ">Use Jordan's sketch</button></p>
+    <p class="err" id="e1a"></p></div></div>
+  <label class="lbl" for="need" style="margin-top:1.1rem">What problem does it solve?</label>
+  <textarea class="inp" id="need" placeholder="Families on my block can't find free rent help."></textarea><p class="err" id="e1b"></p>
+  <div class="bar"><span></span><button class="pri" id="go1">Read my sketch →</button></div>
+</section>
+
+<style>
+#s2 .head,#s2 .card,#s2 .bar,#s3 .head,#s3 .bar{max-width:46rem;margin-inline:auto}
+.card h3{font-size:2rem}
+.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+@media(max-width:40rem){.qa{grid-template-columns:minmax(0,1fr)}}
+.qa label{display:block;border:2px solid var(--line);border-top:8px solid var(--c);border-radius:8px;padding:.5rem .65rem;cursor:pointer;font-size:.9375rem}
+.qa label b{display:flex;align-items:center;gap:.4rem;margin-bottom:.15rem}
+.qa input{width:1.1rem;height:1.1rem;accent-color:#1b1b1b;margin:0;flex:none}
+.qa label:has(input:checked){background:var(--hl);color:#1b1b1b;border-width:3px;border-top-width:8px}
+.qa label:has(input:focus-visible){outline:3px solid var(--own);outline-offset:2px}
+fieldset{border:0;margin:.7rem 0 0;padding:0}
+legend{font-weight:700;margin-bottom:.4rem}
+.ch{display:flex;flex-wrap:wrap;gap:.45rem}
+.ch label{display:inline-flex;align-items:center;gap:.5rem;min-height:2.9rem;padding:0 .9rem;border:2px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600}
+.ch input{width:1.15rem;height:1.15rem;accent-color:#1b1b1b;margin:0}
+.ch label:has(input:checked){background:var(--hl);color:#1b1b1b}
+.ch label:has(input:focus-visible){outline:3px solid var(--own);outline-offset:2px}
+.ch .q{border-left:8px solid var(--c)}
+.hint{margin-top:1rem;border-top:2px dashed var(--line);padding-top:.6rem}
+.hint summary{cursor:pointer;font-weight:600;color:var(--mute);min-height:2.75rem;display:flex;align-items:center;gap:.4rem;list-style:none}.hint summary::-webkit-details-marker{display:none}.hint summary::before{content:"+";font-weight:700}.hint[open] summary::before{content:"−"}
+.hint dl{margin:.3rem 0 0;display:grid;gap:.4rem}.hint div{border-left:6px solid var(--c);padding:.1rem .6rem}.hint dt{font-weight:700;font-size:.9375rem}.hint dd{margin:0;font-size:.9375rem}
+.intro{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.6rem}.intro li{border-left:8px solid var(--c);padding:.2rem .8rem}.intro b{display:block;font-size:1.1rem}
+</style>
+<section id="s2" aria-labelledby="h2s" hidden>
+  <div class="head"><h2 id="h2s" tabindex="-1">Decide</h2><p id="count"></p></div>
+  <div class="box card" id="card"></div>
+  <div class="bar"><button id="back2">← Back</button><button class="pri" id="go2">Decide →</button></div>
+</section>
+
+<style>
+.build{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1.1rem;align-items:start}
+@media(max-width:56rem){.build{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .8rem}
+.tabs button{border-style:dashed;min-height:2.5rem}.tabs button[aria-pressed=true]{border-style:solid;background:var(--ink);color:var(--bg)}
+.blk{border:2px solid var(--line);border-radius:8px;padding:.7rem;margin:0 0 .6rem}
+.blk-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.45rem}
+.blk-h b{font-family:'Patrick Hand',system-ui,sans-serif;font-size:1.25rem;font-weight:400}
+.blk-h span{display:flex;gap:.3rem}.blk-h button{min-height:2.4rem;padding:0 .6rem}
+.blk .inp{margin-bottom:.4rem}
+.blk.data{border-style:dashed;border-color:var(--harm)}
+.blk.data .blk-h b{color:var(--harm)}
+@media(min-width:56rem){.build>div:last-child{position:sticky;top:1rem}}
+.adds{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .5rem}
+.adds button{min-height:2.5rem;font-size:.9375rem;border-style:dashed}
+.adds button.data{border-color:var(--harm);color:var(--harm)}
+.pill{font-size:.8125rem;font-weight:700;padding:.05rem .45rem;border:2px solid currentColor;border-radius:999px;white-space:nowrap}
+.phone{border:3px solid var(--line);border-radius:2rem;padding:.55rem;max-width:20rem;margin:auto;background:var(--ink)}
+.phone iframe{display:block;width:100%;height:34rem;max-height:72svh;border:0;border-radius:1.5rem;background:#fff}
+.mine{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.mine li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;border-left:6px solid var(--c,var(--line));padding:.15rem .5rem}
+.mine button{min-height:2.3rem;padding:0 .6rem;font-size:.875rem}
+dialog{border:2px solid var(--line);border-radius:12px;padding:1.2rem;width:min(36rem,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+</style>
+<section id="s3" aria-labelledby="h3s" hidden>
+  <div class="head"><h2 id="h3s" tabindex="-1">Your app</h2><p>Built only from your choices.</p></div>
+  <div class="phone"><iframe id="app" title="Your app" sandbox="allow-scripts allow-forms"></iframe></div>
+  <p class="small" id="msg" role="status" style="text-align:center"></p>
+  <div class="bar"><button id="back3">← Change a choice</button><button class="pri" id="dl">Download app</button></div>
+</section>
+</main>
+<dialog id="gate" aria-labelledby="gH"><div id="gBody"></div></dialog>
+<dialog id="copyDlg" aria-labelledby="cH"><h2 id="cH" style="font-size:1.6rem">Copy it yourself</h2><p class="small">It's selected. Press Ctrl+C or Cmd+C.</p><textarea class="inp" id="copyTa" readonly style="min-height:12rem;font:13px/1.4 ui-monospace,Menlo,monospace"></textarea><div class="bar" style="justify-content:flex-end"><button class="pri" id="copyX">Done</button></div></dialog>
+
+<script>
+/* ===================== THE APP RUNTIME (runs inside every generated app) ===================== */
+function appRuntime(){
+ var C=window.C;var st={};try{st=JSON.parse(localStorage.getItem('ethi-'+C.key)||'{}')}catch(x){}
+ function save(){try{localStorage.setItem('ethi-'+C.key,JSON.stringify(st))}catch(x){}}
+ function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ var tab=C.edit?C.cur:0,area='',q={},filt={},note={},pics={};
+ function D(id){for(var i=0;i<C.decs.length;i++)if(C.decs[i].id==id)return C.decs[i];return null}
+ function live(d){return !!(d&&d.pick&&d.pick!='remove')}
+ function fin(d){return d.pick=='safer'?d.safer:d.label}
+ function post(m){try{window.parent.postMessage(m,'*')}catch(x){}}
+ var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ function wrap(b,inner,ghost){if(!C.edit)return ghost?'':'<section class="blk">'+inner+'</section>';
+  return '<section class="blk eb'+(ghost?' ghost':'')+(C.sel==b.id?' on':'')+'" data-bid="'+b.id+'" tabindex="0" role="button" aria-label="Edit this '+e(b.type)+' block">'+(ghost||inner)+'</section>'}
+ function areaSel(id){return '<label for="'+id+'">Pick your neighborhood</label><select class="inp" id="'+id+'" data-area><option value="">All areas</option>'+C.areas.filter(function(a){return a[0]!='Citywide'}).map(function(a){return '<option'+(a[0]==area?' selected':'')+'>'+e(a[0])+'</option>'}).join('')+'</select><p class="muted">Shows help nearby. Not saved.</p>'}
+ var R={
+  text:function(b){return (b.title?'<h2>'+e(b.title)+'</h2>':'')+(b.body?'<p class="lead">'+e(b.body)+'</p>':'')},
+  list:function(b){var tags=[];b.items.forEach(function(it){if(it.tag&&tags.indexOf(it.tag)<0)tags.push(it.tag)});var f=filt[b.id]||'',s=(q[b.id]||'').toLowerCase();
+   var list=b.items.filter(function(it){return(!f||it.tag==f)&&(!area||!it.area||it.area==area||it.area=='Citywide')&&(!s||(it.t+' '+it.d+' '+it.tag).toLowerCase().indexOf(s)>-1)});
+   var h=(b.title?'<h2>'+e(b.title)+'</h2>':'');
+   if(b.items.length>3)h+='<input class="inp" type="search" data-q="'+b.id+'" value="'+e(q[b.id]||'')+'" placeholder="Search" aria-label="Search '+e(b.title||'list')+'">';
+   if(tags.length>1)h+='<div class="chips" role="group" aria-label="Filter"><button data-f="'+b.id+'" data-v="" aria-pressed="'+(!f)+'">All</button>'+tags.map(function(t){return '<button data-f="'+b.id+'" data-v="'+e(t)+'" aria-pressed="'+(t==f)+'">'+e(t)+'</button>'}).join('')+'</div>';
+   if(area)h+='<p class="muted">Near '+e(area)+' · <button class="lnk" data-clear>Show all</button></p>';
+   h+=list.map(function(it){return '<article class="card"><h3>'+e(it.t)+'</h3>'+(it.d?'<p>'+e(it.d)+'</p>':'')+'<div>'+(it.tag?'<span class="tag">'+e(it.tag)+'</span>':'')+(it.area?'<span class="tag">'+e(it.area)+'</span>':'')+'</div></article>'}).join('')||'<div class="empty">Nothing here yet.</div>';return h},
+  events:function(b){var it=b.items.slice().sort(function(a,c){return String(a.date).localeCompare(String(c.date))});
+   return (b.title?'<h2>'+e(b.title)+'</h2>':'')+(it.map(function(v){var p=String(v.date||'').split('-');var m=p.length==3?MON[+p[1]-1]:'',d=p.length==3?+p[2]:'';
+    return '<article class="card ev"><div class="date">'+e(m)+'<b>'+e(d)+'</b></div><div><h3>'+e(v.t)+'</h3><p class="muted">'+e([v.time,v.place].filter(Boolean).join(' · '))+'</p></div></article>'}).join('')||'<div class="empty">No events yet.</div>')},
+  steps:function(b){return (b.title?'<h2>'+e(b.title)+'</h2>':'')+'<ol class="stp">'+b.items.map(function(v,i){return '<li><label><input type="checkbox"> <span><b>'+(i+1)+'.</b> '+e(v.t)+'</span></label></li>'}).join('')+'</ol><p class="muted">Ticks are not saved.</p>'},
+  faq:function(b){return (b.title?'<h2>'+e(b.title)+'</h2>':'')+b.items.map(function(v){return '<details><summary>'+e(v.q)+'</summary><p>'+e(v.a)+'</p></details>'}).join('')},
+  links:function(b){return (b.title?'<h2>'+e(b.title)+'</h2>':'')+'<div class="links">'+b.items.map(function(v){var o='';
+   if(/^https:\/\/\S+\.\S+/.test(v.url||''))o+=C.edit?'<span class="btn">'+e(v.t||'Website')+'</span>':'<a class="btn" href="'+e(v.url)+'" target="_blank" rel="noopener">'+e(v.t||'Website')+'</a>';
+   if(v.phone){var lab=(v.t&&!o?e(v.t)+' · ':'')+'Call '+e(v.phone);o+=C.edit?'<span class="btn">'+lab+'</span>':'<a class="btn" href="tel:'+e(String(v.phone).replace(/[^0-9+]/g,''))+'">'+lab+'</a>'}
+   return o||'<span class="btn">'+e(v.t||'Link')+'</span>'}).join('')+'</div>'},
+  updates:function(b){return (b.title?'<h2>'+e(b.title)+'</h2>':'')+(b.items.map(function(v){return '<div class="card news">'+e(v.t)+'</div>'}).join('')||'<div class="empty">No news yet.</div>')},
+  form:function(b){var v=(st.f||{})[b.id],fs=b.fields.map(D).filter(Boolean),on=fs.filter(live);
+   var h=(b.title?'<h2>'+e(b.title)+'</h2>':'');if(!fs.length)return h+'<div class="empty">'+(C.edit?'Add a field in the editor.':'')+'</div>';
+   if(v&&!C.edit)return h+'<div class="card"><p><b>Saved on this device.</b></p>'+on.map(function(d){return '<p class="muted">'+e(fin(d))+': '+e(v[d.id]||'—')+'</p>'}).join('')+'<button class="ghostb" data-delf="'+b.id+'">Delete my info</button></div>';
+   h+='<form class="card" data-form="'+b.id+'" novalidate>'+fs.map(function(d){var id='i'+b.id+d.id;
+    if(!live(d))return C.edit?'<p class="ghostline">'+e(d.label)+' · removed by you</p>':'';
+    var L=fin(d),inp=/\?$/.test(L)?'<select class="inp" id="'+id+'" name="'+d.id+'"><option value=""></option><option>Yes</option><option>No</option></select>':/neighbo|borough/i.test(L)?'<select class="inp" id="'+id+'" name="'+d.id+'"><option value=""></option>'+C.areas.map(function(a){return '<option>'+e(a[0])+'</option>'}).join('')+'</select>':'<input class="inp" id="'+id+'" name="'+d.id+'"'+(/phone/i.test(L)?' type="tel"':/email/i.test(L)?' type="email"':'')+'>';
+    return '<label for="'+id+'">'+e(L)+'</label>'+inp+'<p class="pill '+(d.pick=='keep'?'p-keep">Saved by this app':'p-safer">Less exact, safer')+'</p>'}).join('')+(on.length?'<button class="pri" type="submit">'+e(b.button||'Save')+'</button>':'')+'</form>';
+   if(on.some(function(d){return d.pick=='keep'}))h+='<p class="muted">Prototype: saved on this device only.</p>';return h},
+  location:function(b){var d=D(b.dec);if(!live(d))return null;
+   if(d.pick=='keep')return '<div class="card"><h3>Help near me</h3><button class="pri" data-gps>Use my location</button>'+(note.gps?'<div class="note n-red">'+e(note.gps)+'</div>':'<p class="pill p-keep">Uses your exact location</p>')+'</div>';
+   return '<div class="card">'+areaSel('ar'+b.id)+'</div>'},
+  alerts:function(b){var d=D(b.dec);if(!live(d))return null;
+   if(d.pick=='keep')return '<div class="card"><h3>'+e(d.label)+'</h3>'+(st.phone&&!C.edit?'<p>Texts go to <b>'+e(st.phone)+'</b>.</p><button class="ghostb" data-delph>Delete my number</button>':'<label for="ph'+b.id+'">Phone number</label><input class="inp" id="ph'+b.id+'" type="tel" autocomplete="tel"><p class="pill p-keep">Saved by this app</p><button class="pri" data-sph="ph'+b.id+'">Sign me up</button>')+'</div>';
+   return '<div class="note n-green">News shows up right here. No phone number needed.</div>'},
+  photo:function(b){var d=D(b.dec);if(!live(d))return null;
+   if(d.pick=='keep')return '<div class="card"><h3>Add a photo</h3><input class="inp" type="file" accept="image/*" data-pic="'+b.id+'" aria-label="Choose a photo">'+(pics[b.id]?'<img class="thumb" alt="Your photo" src="'+pics[b.id]+'">':'')+'<p class="pill p-keep">A real launch would upload this</p></div>';
+   var v=(st.desc||{})[b.id]||'';return '<div class="card"><label for="ds'+b.id+'">Describe it in words</label><textarea class="inp" id="ds'+b.id+'" data-desc="'+b.id+'">'+e(v)+'</textarea><p class="pill p-safer">No photos collected</p></div>'},
+  account:function(b){var d=D(b.dec);if(!live(d))return null;
+   if(d.pick=='keep')return '<div class="card"><h3>Sign in</h3>'+(st.email&&!C.edit?'<p>Signed in as <b>'+e(st.email)+'</b></p><button class="ghostb" data-out>Sign out and delete</button>':'<label for="em'+b.id+'">Email</label><input class="inp" id="em'+b.id+'" type="email" autocomplete="email"><p class="pill p-keep">Saved by this app</p><button class="pri" data-sin="em'+b.id+'">Sign in</button>')+'</div>';
+   return '<div class="note n-green">No account needed. Your stuff stays on this phone.</div>'}
+ };
+ function block(b){var r=R[b.type];if(!r)return '';var inner=r(b);if(inner===null){var d=D(b.dec);return wrap(b,'',e(d?d.label:b.type)+' · removed by you')}return wrap(b,inner)}
+ function dataPage(){var g=function(p){return C.decs.filter(function(d){return d.pick==p})};
+  var sec=function(t,cls,arr,show){return '<div class="card '+cls+'"><h3>'+t+'</h3>'+(arr.length?arr.map(function(d){return '<p><b>'+e(show(d))+'</b>'+(d.why?'<br><span class="muted">Why: '+e(d.why)+'</span>':'')+'</p>'}).join(''):'<p class="muted">Nothing.</p>')+'</div>'};
+  return '<h2>Your data</h2><p class="lead">Everything this app asks for, and why its designer decided that.</p>'+sec('This app saves','c-keep',g('keep'),fin)+sec('It asks for less','c-safer',g('safer'),function(d){return d.safer+' (not '+d.label.toLowerCase()+')'})+sec('It never asks for','',g('remove'),function(d){return d.label})+
+   '<div class="card"><h3>Who owns your data? You do.</h3><button class="ghostb" data-wipe>Delete everything saved here</button></div>'}
+ function render(){var r=document.documentElement.style;r.setProperty('--a',C.color);document.body.className='f-'+C.font;document.title=C.name;
+  var nav=C.screens.map(function(s,i){return '<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+e(s.title)+'</button>'}).join('')+'<button data-tab="data" aria-pressed="'+(tab==='data')+'">Your data</button>';
+  var s=C.screens[tab];var body=tab==='data'?dataPage():s?s.blocks.map(block).join('')||'<div class="empty">'+(C.edit?'Add blocks from the left.':'Coming soon.')+'</div>':'';
+  document.getElementById('app').innerHTML='<header><span class="logo s-'+e(C.shape)+'" aria-hidden="true">'+e((C.name||'A').trim().charAt(0).toUpperCase())+'</span><div><h1>'+e(C.name)+'</h1>'+(C.tagline?'<p>'+e(C.tagline)+'</p>':'')+'</div></header><nav aria-label="App screens">'+nav+'</nav><main id="m">'+body+(C.sample?'<p class="muted" style="text-align:center">Sample listings and events, not real places.</p>':'')+'</main><footer>Built with EthiCode · every data choice made by its student designer</footer>'}
+ function go(t){tab=t;render();window.scrollTo(0,0);if(C.edit)post({ethi:'screen',v:t});else{var h=document.querySelector('#m h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
+ document.addEventListener('click',function(ev){var t=ev.target;
+  var tb=t.closest('[data-tab]');if(tb){var v=tb.getAttribute('data-tab');return go(v=='data'?'data':+v)}
+  if(C.edit){var eb=t.closest('[data-bid]');if(eb){ev.preventDefault();post({ethi:'sel',v:eb.getAttribute('data-bid')});return}}
+  var b=t.closest('button');if(!b)return;
+  if(b.hasAttribute('data-f')){filt[b.getAttribute('data-f')]=b.getAttribute('data-v');return render()}
+  if(b.hasAttribute('data-clear')){area='';return render()}
+  if(b.hasAttribute('data-gps')){if(!navigator.geolocation){note.gps='Location is not available here.';return render()}
+   navigator.geolocation.getCurrentPosition(function(p){var best='',bd=1e9;C.areas.forEach(function(a){if(!a[1])return;var d=Math.pow(a[1]-p.coords.latitude,2)+Math.pow(a[2]-p.coords.longitude,2);if(d<bd){bd=d;best=a[0]}});area=bd<.01?best:'';note.gps='This app is using your exact location'+(area?' (near '+area+').':'.');render()},function(){note.gps='Location was blocked. Showing all areas.';render()});return}
+  if(b.hasAttribute('data-sph')){var n=document.getElementById(b.getAttribute('data-sph')).value.trim();if(n){st.phone=n;save();render()}return}
+  if(b.hasAttribute('data-delph')){delete st.phone;save();return render()}
+  if(b.hasAttribute('data-sin')){var m=document.getElementById(b.getAttribute('data-sin')).value.trim();if(m){st.email=m;save();render()}return}
+  if(b.hasAttribute('data-out')){delete st.email;save();return render()}
+  if(b.hasAttribute('data-delf')){delete st.f[b.getAttribute('data-delf')];save();return render()}
+  if(b.hasAttribute('data-wipe')){st={};pics={};area='';save();render();document.getElementById('m').insertAdjacentHTML('afterbegin','<div class="note n-green" role="status">Everything saved here is deleted.</div>')}});
+ document.addEventListener('keydown',function(ev){if(C.edit&&(ev.key=='Enter'||ev.key==' ')&&ev.target.hasAttribute&&ev.target.hasAttribute('data-bid')){ev.preventDefault();post({ethi:'sel',v:ev.target.getAttribute('data-bid')})}});
+ document.addEventListener('submit',function(ev){ev.preventDefault();if(C.edit)return;var f=ev.target,id=f.getAttribute('data-form'),v={};Array.prototype.forEach.call(f.elements,function(x){if(x.name)v[x.name]=x.value});st.f=st.f||{};st.f[id]=v;save();render()});
+ document.addEventListener('input',function(ev){var t=ev.target;if(t.hasAttribute('data-q')){q[t.getAttribute('data-q')]=t.value;var p=t.selectionStart,k=t.getAttribute('data-q');render();var n=document.querySelector('[data-q="'+k+'"]');if(n){n.focus();n.setSelectionRange(p,p)}}
+  if(t.hasAttribute('data-desc')){st.desc=st.desc||{};st.desc[t.getAttribute('data-desc')]=t.value;save()}});
+ document.addEventListener('change',function(ev){var t=ev.target;if(t.hasAttribute('data-area')){area=t.value;render()}
+  if(t.hasAttribute('data-pic')&&t.files&&t.files[0]){var r=new FileReader();r.onload=function(){pics[t.getAttribute('data-pic')]=r.result;render()};r.readAsDataURL(t.files[0])}});
+ window.addEventListener('message',function(ev){if(!C.edit||ev.source!==window.parent||!ev.data||ev.data.ethi!='cfg')return;var was=C.sel;C=ev.data.cfg;tab=C.cur;render();if(C.sel&&C.sel!=was){var el=document.querySelector('[data-bid="'+C.sel+'"]');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}});
+ render();
+}
+const APP_CSS=`:root{--a:#17734c;--ink:#1d1a15;--mute:#5b5449;--line:#e2dccf;--bg:#faf7f1;--card:#fff}*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+body.f-friendly{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Segoe UI",system-ui,sans-serif}body.f-classic{font-family:Georgia,"Times New Roman",serif}body.f-bold h1,body.f-bold h2,body.f-bold h3{font-weight:900;letter-spacing:-.01em}
+header{background:var(--a);color:#fff;padding:16px;display:flex;gap:12px;align-items:center}header h1{margin:0;font-size:20px;line-height:1.2}header p{margin:2px 0 0;font-size:14px;opacity:.95}
+.logo{width:42px;height:42px;display:grid;place-items:center;background:#fff;color:var(--a);font-weight:900;font-size:20px;flex:none}.s-circle{border-radius:50%}.s-square{border-radius:11px}.s-leaf{border-radius:4px 20px}
+nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:inherit;white-space:nowrap}
+nav button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
+:focus-visible{outline:3px solid #1f56c4;outline-offset:2px}main{padding:16px 14px 24px;max-width:640px;margin:auto}
+.blk{margin:0 0 18px}h2{font-size:19px;margin:0 0 8px}.lead{font-size:17px;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 8px;box-shadow:0 1px 2px rgb(60 40 10/.06)}.card h3{margin:0 0 2px;font-size:16px}.card p{margin:4px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#f0ebe1;margin:4px 4px 0 0}
+.muted{color:var(--mute);font-size:14px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.inp{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:10px;background:#fff;font-size:16px;margin:4px 0}textarea.inp{min-height:90px}
+label{display:block;font-weight:700;margin:10px 0 2px}.pri{background:var(--a);border-color:var(--a);color:#fff;border-radius:12px;width:100%;margin-top:10px}.ghostb{border-radius:12px;width:100%;margin-top:8px}
+.lnk{min-height:32px;border:0;background:none;padding:0;text-decoration:underline;color:var(--a)}
+.pill{display:inline-block;font-size:12px;font-weight:800;margin:2px 0 6px}.p-keep{color:#8d2a23}.p-safer{color:#11573a}
+.note{border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}.n-red{background:#fcebe9;color:#7d241e}.n-green{background:#e5f4ed;color:#11573a}
+.c-keep{border-left:6px solid #b8322a}.c-safer{border-left:6px solid #17734c}
+.ev{display:flex;gap:12px;align-items:center}.date{flex:none;width:54px;text-align:center;border-radius:12px;background:var(--a);color:#fff;padding:6px 0;line-height:1.1;font-size:13px;font-weight:700}.date b{display:block;font-size:21px}
+.stp{list-style:none;padding:0;margin:0}.stp label{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:0 0 6px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}.stp input{width:20px;height:20px;accent-color:var(--a);margin-top:2px;flex:none}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:6px}summary{cursor:pointer;min-height:46px;display:flex;align-items:center;font-weight:700}details p{margin:0 0 12px}
+.links{display:flex;flex-wrap:wrap;gap:8px}.news{border-left:6px solid var(--a)}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mute)}
+.thumb{display:block;max-width:100%;border-radius:12px;margin-top:8px}
+.eb{cursor:pointer;border-radius:14px;outline:2px dashed transparent;outline-offset:5px;transition:outline-color .15s}.eb:hover{outline-color:#c9b98f}.eb.on{outline:3px solid #f0c000}
+.ghost{border:2px dashed #c9c0ae;border-radius:12px;padding:12px;color:var(--mute);font-size:14px}.ghostline{color:var(--mute);font-size:14px;border:2px dashed #c9c0ae;border-radius:10px;padding:8px}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:8px 16px 28px}`;
+
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=m=>{$('live').textContent='';setTimeout(()=>$('live').textContent=m,50)};
+const Q={own:['Who owns the data?','var(--own)'],harm:['Who could be harmed?','var(--harm)'],ben:['Who benefits?','var(--ben)']};
+const RULES=[
+ [/name/i,'Saved on the app\'s server.','Anyone who sees the list knows who needs help.','You can show help without a name.','Nickname'],
+ [/school/i,'Saved on the app\'s server.','School plus a need can point to one student.','Help doesn\'t depend on your school.','Borough'],
+ [/address|building|street|apt|apartment/i,'Saved on the app\'s server.','A landlord could see who is asking for help.','The area is enough to show help nearby.','Neighborhood'],
+ [/gps|location|near me|nearby/i,'Your exact location goes to a server.','Someone could track where you go.','Faster to find help close by.','Pick your neighborhood'],
+ [/phone|text|sms|alert/i,'Phone numbers saved in a list.','If it leaks, everyone\'s number is out.','You hear news right away.','Updates inside the app'],
+ [/email|sign ?in|log ?in|account|password|google/i,'A list of accounts on a server.','Accounts can be linked to other apps.','Saves time coming back.','No account needed'],
+ [/photo|picture|selfie|camera/i,'Photos uploaded to a server.','A photo shows a face, maybe a home.','Helps show the problem.','Describe it in words'],
+ [/age|birth/i,'Saved on the app\'s server.','Exact birthdays help identify someone.','An age range is usually enough.','Age range'],
+ [/rent|money|income|pay|evict|behind/i,'Saved on the app\'s server.','A list of who is struggling could hurt families.','The app can show all help without asking.',''],
+];
+const ruleFor=l=>{const r=RULES.find(x=>x[0].test(l));return r?{own:r[1],harm:r[2],ben:r[3],safer:r[4]}:{own:'Saved on the app\'s server.',harm:'Anyone who opens the list can see it.',ben:'Ask yourself: does the user need this?',safer:''}};
+const AREAS=[['Central Harlem',40.811,-73.946],['East Harlem',40.795,-73.938],['West Harlem',40.822,-73.953],['Washington Heights',40.840,-73.940],['South Bronx',40.816,-73.916],['Mott Haven',40.809,-73.922],['Citywide',0,0]];
+const JSVG=`<svg class="sk" viewBox="0 0 300 224" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jordan's paper sketch: a Sign up screen asking for name, school and whether the family is behind on rent, and a Find help screen with rent help, tenant rights, legal aid and building address."><rect width="300" height="224" fill="#fbfaf6"/><g fill="none" stroke="#2a2620" stroke-width="2" stroke-linecap="round"><path d="M24 16 L140 18 L138 208 L22 206 Z"/><path d="M160 18 L278 16 L280 206 L162 208 Z"/><path d="M36 70h88M36 106h88M110 140h12v12h-12z"/><path d="M174 62h12v12h-12zM174 88h12v12h-12zM174 114h12v12h-12zM172 168h92"/></g><g font-family="Caveat,cursive" font-size="20" fill="#2a2620"><text x="34" y="42">Sign up</text><text x="34" y="64" font-size="15">Name</text><text x="34" y="100" font-size="15">School</text><text x="34" y="146" font-size="15">Behind on rent?</text><text x="170" y="42">Find help</text><text x="192" y="73" font-size="15">rent help</text><text x="192" y="99" font-size="15">tenant rights</text><text x="192" y="125" font-size="15">legal aid</text><text x="172" y="162" font-size="15">Building</text><text x="172" y="196" font-size="14">help near me?</text></g></svg>`;
+const KINDS={location:['Find help near me','your exact location (GPS)'],alerts:['Text alerts','your phone number'],photo:['Photo upload','photos people take'],account:['Sign-in','an email address']};
+const INFO={text:'Note',list:'List',events:'Events',faq:'Q&A'};const ADD={list:'List',faq:'Q&A'};
+const HELP={list:'One per line: name | details | tag',events:'One per line: name | YYYY-MM-DD | place',faq:'One per line: question | answer'};
+const today=n=>{const d=new Date();d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const KEY='ethicode-lofi';
+const fresh=()=>({step:1,jordan:false,need:'',built:false,decs:[],cur:0,app:null,scr:0});
+let S=fresh(),imgs=[],ai=null,dlCap=null,n=0;
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S={...fresh(),...v}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const uid=()=>'x'+Date.now().toString(36)+(n++).toString(36);
+const dec=(label,src,o={})=>({id:uid(),label,src,kind:o.kind||'field',needs:o.needs||'',...ruleFor(label+' '+(o.needs||'')),...(o.g||{}),pick:null,why:null});
+const feature=d=>d.src!='sketch';
+const opts=d=>[['keep',feature(d)?'Add it':'Keep it'],...(d.safer?[['safer','Safer: '+d.safer]]:[]),['remove',feature(d)?'Skip it':'Remove it']];
+const pickText=d=>d.pick=='safer'?'→ '+d.safer:d.pick=='keep'?(feature(d)?'Added':'Kept'):d.pick=='remove'?(feature(d)?'Skipped':'Removed'):'To decide';
+
+function go(n){S.step=n;[1,2,3].forEach(i=>$('s'+i).hidden=i!=n);$('steps').textContent=`Step ${n} of 3 · ${['Sketch','Decide','App'][n-1]}`;
+ ({1:r1,2:r2,3:r3})[n]();save();window.scrollTo(0,0);$('h'+n+'s').focus({preventScroll:true})}
+
+/* step 1 */
+const thumbs=()=>(S.jordan?`<li>${JSVG}</li>`:'')+imgs.map((m,i)=>`<li><img src="${m.url}" alt="Your sketch, photo ${i+1}"></li>`).join('');
+function r1(){$('thumbs').innerHTML=thumbs();$('need').value=S.need}
+async function shrink(f){try{const b=await createImageBitmap(f),k=Math.min(1,1400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}}
+async function add(fs){let a=0;for(const f of fs){const b=await shrink(f);if(b){imgs.push({blob:b,url:URL.createObjectURL(b)});a++}}
+ $('e1a').textContent=a?'':'That photo could not be opened. Try a JPG or PNG.';if(a){S.jordan=false;S.built=false;say(a+' photo added.')}r1();save()}
+$('file').onchange=e=>{add([...e.target.files]);e.target.value=''};
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');add([...e.dataTransfer.files])};
+$('need').oninput=e=>{S.need=e.target.value;$('e1b').textContent='';save()};
+$('useJ').onclick=()=>{S.jordan=true;imgs=[];S.built=false;S.need="Families on my block can't find free rent help, tenant rights clinics, or legal aid in one place.";$('e1a').textContent='';r1();save();say("Jordan's sketch added.")};
+function buildFrom(r){S.decs=[];S.sketch=r.screens.map(s=>({t:s.t,items:s.items.map(([l,k,g])=>{const it={l,k};if(k=='d'){const d=dec(l,'sketch',{g});it.id=d.id;S.decs.push(d)}return it})}));
+ (r.ideas||[]).forEach(([l,nd,w,g])=>{const t=l+' '+nd;S.decs.push(dec(l,'idea',{needs:nd,g,kind:/gps|location|near/i.test(t)?'location':/text|alert|sms/i.test(t)?'alerts':'field'}))});
+ S.appName=r.appName||'My app';S.cur=0;S.built=true;S.app=null}
+$('go1').onclick=async()=>{const p=S.jordan||imgs.length,nd=S.need.trim().length>3;$('e1a').textContent=p?'':'Add a photo of your sketch first.';$('e1b').textContent=nd?'':'Write one line about the problem.';
+ if(!p||!nd){(!p?$('file'):$('need')).focus();return}
+ if(S.built)return go(2);
+ if(S.jordan){buildFrom({appName:'Harlem Housing Help',screens:[{t:'Sign up',items:[['Name','d'],['School','d'],['Behind on rent?','d']]},{t:'Find help',items:[['Rent help','c'],['Tenant rights','c'],['Legal aid','c'],['Building address','d']]}],ideas:[['Find help near me','your exact location (GPS)'],['Text alerts','your phone number']]});return go(2)}
+ $('e1a').textContent='Reading your sketch…';let r=null;try{r=await aiRead()}catch(e){}
+ if(r&&r.screens.some(s=>s.items.length)){buildFrom(r);go(2);return}
+ $('e1a').innerHTML='';const box=document.createElement('div');box.innerHTML=`<label class="lbl" for="man" style="margin-top:.8rem">What does your sketch ask people for? Separate with commas.</label><input class="inp" id="man" placeholder="name, school, phone number"><button class="pri" id="manGo" style="margin-top:.5rem">Continue</button>`;$('e1a').after(box);$('man').focus();
+ $('manGo').onclick=()=>{const v=$('man').value.split(',').map(x=>x.trim()).filter(Boolean);if(!v.length)return;box.remove();buildFrom({appName:'My app',screens:[{t:'Home',items:v.map(x=>[x,'d'])}],ideas:[]});go(2)}};
+async function aiRead(){const sample=await ai;if(!sample)return null;const lim=await sample.limits?.().catch(()=>null);if(lim&&!lim.images)return null;
+ const prompt=`You are the reading step of a guardrailed app builder for teens aged 13-16. The photos show their hand-drawn paper app. Problem it solves: ${S.need.trim()}
+Rules: describe only what is drawn. Never add screens or fields that are not on the paper. Never decide for the student. Short labels copied from the handwriting.
+Return JSON only:
+{"appName":"","screens":[{"t":"screen title","items":[{"l":"label","k":"d|c","own":"","harm":"","ben":"","safer":""}]}],"ideas":[{"l":"feature name","needs":"the data it would need","what":"what it does, under 10 words","own":"","harm":"","ben":"","safer":""}]}
+k "d" = asks a person to type, pick or share something about themselves; "c" = anything else. For each "d" item and each idea: own = where the data is saved and who can open it; harm = who could be hurt if someone saw it; ben = whether it really helps the user; safer = a less revealing version in 4 words or fewer, or empty. Each under 12 words, plain words for a 13 year old, no advice.
+ideas: at most 2 tempting features that fit the problem and would collect personal data (like location, phone number, sign-in). Only offered; the student chooses.`;
+ const opts={images:imgs.map(m=>m.blob),modelTier:'default'};
+ let v;try{v=await sample.json(prompt,opts)}catch(e){const r=await sample(prompt,opts);const m=r.text.match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):null}
+ if(!v||!Array.isArray(v.screens))return null;const c=(s,k)=>String(s||'').slice(0,k),g=o=>o&&o.own?{own:c(o.own,90),harm:c(o.harm,90),ben:c(o.ben,90),safer:c(o.safer,30)}:null;
+ return{appName:c(v.appName,36),screens:v.screens.slice(0,6).map(s=>({t:c(s.t,30)||'Screen',items:(s.items||[]).slice(0,12).map(i=>[c(i.l,40),i.k=='d'?'d':'c',i.k=='d'?g(i):null]).filter(x=>x[0])})),
+  ideas:(v.ideas||[]).slice(0,2).map(i=>[c(i.l,36),c(i.needs,40),c(i.what,70),g(i)]).filter(x=>x[0])}}
+
+
+
+/* step 2 */
+function r2(){const all=S.decs,done=all.filter(d=>d.pick&&d.why).length;
+ if(!S.intro){$('count').textContent='';$('go2').textContent='Start →';$('card').innerHTML=`<h3 id="h-c" tabindex="-1">Three questions</h3><p style="margin:.3rem 0 0">For each thing your sketch asks for, ask:</p><ul class="intro">${[['own','Where is it saved, and who can open it?'],['harm','Who might see it, and what would they learn?'],['ben','Does it really help the person using the app?']].map(([q,t])=>`<li style="--c:${Q[q][1]}"><b>${Q[q][0]}</b>${t}</li>`).join('')}</ul>`;return}
+ $('count').textContent=`Card ${Math.min(S.cur+1,all.length)} of ${all.length}`;
+ const d=all[S.cur];$('go2').textContent=done==all.length&&(!S.revisit||S.cur==all.length-1)?'See my app →':'Next →';
+ $('card').innerHTML=cardHTML(d,'c')+'<p class="err" id="e2"></p>'}
+function cardHTML(d,c){return`${d.src!='sketch'?`<p class="small" style="margin:0">${d.src=='idea'?'Builder idea':'New'}</p>`:''}<h3 id="h-${c}" tabindex="-1">${esc(d.label)}</h3>${d.needs?`<p class="small" style="margin:.1rem 0 0">Needs ${esc(d.needs)}.</p>`:''}
+ <fieldset><legend>Your call</legend><div class="ch">${opts(d).map(([v,l])=>`<label><input type="radio" name="p${c}" value="${v}"${d.pick==v?' checked':''}>${esc(l)}</label>`).join('')}</div></fieldset>
+ <fieldset><legend>Why?</legend><div class="ch">${['own','harm','ben'].map(q=>`<label class="q" style="--c:${Q[q][1]}"><input type="radio" name="w${c}" value="${q}"${d.why==q?' checked':''}>${Q[q][0]}</label>`).join('')}</div></fieldset>
+ <details class="hint"><summary>Need a hint?</summary><dl>${['own','harm','ben'].map(q=>`<div style="--c:${Q[q][1]}"><dt>${Q[q][0]}</dt><dd>${esc(d[q])}</dd></div>`).join('')}</dl></details>`}
+function readCard(c,root){const p=root.querySelector(`input[name=p${c}]:checked`),w=root.querySelector(`input[name=w${c}]:checked`);return p&&w?{pick:p.value,why:w.value}:null}
+$('back2').onclick=()=>go(1);
+$('go2').onclick=()=>{if(!S.intro){S.intro=true;r2();save();return $('h-c').focus()}const all=S.decs,d=all[S.cur],v=readCard('c',$('card'));
+ if(!v&&!(d.pick&&d.why)){$('e2').textContent='Make your call and pick a why.';$('card').querySelector('input').focus();return}
+ if(v){Object.assign(d,v);say(d.label+': '+pickText(d))}
+ const nx=all.findIndex((x,i)=>i>S.cur&&(!x.pick||!x.why)),nx2=all.findIndex(x=>!x.pick||!x.why);if(nx2<0&&(nx<0)){if(S.cur<all.length-1&&S.revisit){S.cur++;r2();save();return $('h-c').focus()}seed();S.revisit=false;return go(3)}
+ S.cur=nx>-1?nx:nx2;r2();save();$('h-c').focus()};
+
+/* step 3 */
+const B=(type,o)=>({id:uid(),type,...o});const it=a=>a.map(o=>({id:uid(),...o}));
+function seed(){if(S.app)return;const loc=S.decs.find(d=>d.kind=='location'),al=S.decs.find(d=>d.kind=='alerts');
+ const fields=sc=>sc.items.filter(i=>i.k=='d').map(i=>i.id);
+ if(S.jordan)S.app={name:'Harlem Housing Help',color:'#18734c',font:'friendly',shape:'circle',tagline:'',screens:[
+  {id:uid(),title:'Find help',blocks:[...(loc?[B('location',{dec:loc.id})]:[]),B('list',{title:'Places',items:it([{t:'Uptown Tenant Rights Clinic',d:'Repairs not getting done? Walk-ins Tue and Thu.',tag:'Tenant rights',area:''},{t:'Rent Relief Desk',d:'Help applying for one-time rent money.',tag:'Rent help',area:''},{t:'Housing Court Help Line',d:'Free lawyer advice for families facing eviction.',tag:'Legal aid',area:''}])})]},
+  {id:uid(),title:'Sign up',blocks:[B('form',{title:'Join',button:'Join',fields:S.sketch.flatMap(fields)}),...(al?[B('alerts',{dec:al.id})]:[])]}]};
+ else S.app={name:S.appName,color:'#18734c',font:'friendly',shape:'circle',tagline:'',screens:S.sketch.map(sc=>{const c=sc.items.filter(i=>i.k=='c');return{id:uid(),title:sc.t,blocks:[...(c.length?[B('list',{title:sc.t,items:it(c.map(i=>({t:i.l,d:'',tag:'',area:''})))})]:[]),...(fields(sc).length?[B('form',{title:sc.t,button:'Save',fields:fields(sc)})]:[])]}})};
+ S.decs.filter(d=>d.src=='idea'&&d.kind=='field').forEach(d=>S.app.screens[0].blocks.push(B('form',{title:'Your info',button:'Save',fields:[d.id]})));
+ S.scr=0;save()}
+const scr=()=>{const a=S.app;if(a.screens.length>1){a.screens=[{id:a.screens[0].id,title:'Home',blocks:a.screens.flatMap(s=>s.blocks)}]}return a.screens[0]};
+const toLines=b=>b.items.map(x=>b.type=='list'?[x.t,x.d,x.tag]:b.type=='events'?[x.t,x.date,x.place]:b.type=='faq'?[x.q,x.a]:[x.t]).map(a=>a.filter((v,i,arr)=>i==0||arr.slice(i).some(Boolean)).join(' | ')).join('\n');
+const fromLines=(type,txt)=>txt.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a[0]).map(a=>({id:uid(),...(type=='list'?{t:a[0],d:a[1]||'',tag:a[2]||'',area:''}:type=='events'?{t:a[0],date:a[1]||'',time:'',place:a[2]||''}:type=='faq'?{q:a[0],a:a[1]||''}:type=='links'?{t:a[0],url:/^https?:/.test(a[1]||'')?a[1]:'',phone:/^https?:/.test(a[1]||'')?'':(a[1]||'')}:{t:a[0]})}));
+function cfg(){const a=S.app;return{key:(a.name||'app').toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:a.name||'My app',tagline:'',color:a.color,font:a.font,shape:a.shape,screens:a.screens,decs:S.decs.map(d=>({id:d.id,label:d.label,safer:d.safer,pick:d.pick,why:Q[d.why]?.[0]||'',kind:d.kind})),areas:AREAS,edit:false,cur:0,sample:S.jordan}}
+const html=()=>`<!DOCTYPE html>\n<html lang="en">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(S.app.name)}</title>\n<style>${APP_CSS}</style>\n<body>\n<div id="app"></div>\n<script>window.C=${JSON.stringify(cfg()).replace(/</g,'\\u003c')};<\/script>\n<script>(${appRuntime.toString()})();<\/script>\n</body>\n</html>\n`;
+let pT=0;const preview=now=>{clearTimeout(pT);pT=setTimeout(()=>{$('app').srcdoc=html();save()},now?0:350)};
+const chg=d=>`<p style="margin:.25rem 0;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center">${esc(d.label)} <span class="pill">${esc(pickText(d))}</span><button class="linkbtn" data-chg="${d.id}">change</button></p>`;
+function blockHTML(b,i,s){const D=id=>S.decs.find(d=>d.id==id);let body='';
+ if(b.type=='text')body=`<label class="sr" for="t${b.id}">Heading</label><input class="inp" id="t${b.id}" data-k="title" value="${esc(b.title)}"><label class="sr" for="b${b.id}">Text</label><textarea class="inp" id="b${b.id}" data-k="body">${esc(b.body)}</textarea>`;
+ else if(INFO[b.type])body=`<label class="sr" for="t${b.id}">Title</label><input class="inp" id="t${b.id}" data-k="title" value="${esc(b.title)}"><label class="small" for="l${b.id}">${HELP[b.type]}</label><textarea class="inp" id="l${b.id}" data-k="lines" rows="${Math.max(3,b.items.length*2+1)}">${esc(toLines(b))}</textarea>`;
+ else if(b.type=='form')body=b.fields.map(D).filter(Boolean).map(chg).join('');
+ else{const d=D(b.dec);body=d?chg(d):''}
+ const name=INFO[b.type]||{form:'Form',location:'Location',alerts:'Alerts',photo:'Photo',account:'Sign-in'}[b.type];
+ return`<div class="blk${INFO[b.type]?'':' data'}" data-b="${i}"><div class="blk-h"><b>${name}</b><button data-del aria-label="Remove ${name}">✕</button></div>${body}</div>`}
+function r3(){seed();scr();preview(true)}
+const addBlock=(type,o)=>{scr().blocks.push(B(type,o));r3();say('Added.')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const k=b.dataset.add;
+ if(INFO[k])return addBlock(k,k=='text'?{title:'Note',body:''}:{title:INFO[k],items:fromLines(k,k=='events'?`New event | ${today(7)}`:'New item')});
+ if(k=='form'){let f=scr().blocks.find(x=>x.type=='form');if(!f){f=B('form',{title:'Sign up',button:'Save',fields:[]});scr().blocks.push(f);r3()}return gate({field:f})}
+ const[l,nd]=KINDS[k];gate({block:k,d:dec(l,'added',{kind:k,needs:nd})})});
+let G=null;
+function gate(g){G=g;const box=$('gBody');
+ if(g.field&&!g.d){box.innerHTML=`<h2 id="gH" style="font-size:1.7rem">New field</h2><label class="lbl" for="gn" style="margin-top:.6rem">What will it ask people?</label><input class="inp" id="gn" placeholder="Phone number"><div class="bar" style="justify-content:flex-end"><button data-x>Cancel</button><button class="pri" data-n>Next →</button></div>`}
+ else box.innerHTML=`<span class="sr" id="gH">Three questions</span>${cardHTML(G.d,'g')}<p class="err" id="eg"></p><div class="bar" style="justify-content:flex-end"><button data-x>Cancel</button><button class="pri" data-ok>Decide</button></div>`;
+ if(!$('gate').open)$('gate').showModal();(g.field&&!g.d?$('gn'):$('h-g')).focus()}
+$('gate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-x'))return $('gate').close();
+ if(b.hasAttribute('data-n')){const v=$('gn').value.trim();if(!v)return $('gn').focus();G.d=dec(v,'added');return gate(G)}
+ if(b.hasAttribute('data-ok')){const v=readCard('g',$('gBody'));if(!v){$('eg').textContent='Make your call and pick a why.';return}const d=G.d,isNew=!S.decs.includes(d);Object.assign(d,v);if(isNew)S.decs.push(d);
+  if(isNew&&d.pick!='remove'){if(G.block)scr().blocks.push(B(G.block,{dec:d.id}));if(G.field)G.field.fields.push(d.id)}
+  $('gate').close();say(d.label+': '+pickText(d));if(S.step==3)r3();else r2()}});
+$('gate').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='gn'){e.preventDefault();$('gate').querySelector('[data-n]').click()}});
+const file=()=>(S.app.name||'my-app').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.html';
+$('dl').onclick=async()=>{const d=await dlCap,t=html(),f=file();if(d){try{await d.save({filename:f,data:t});$('msg').textContent='Saved '+f}catch(e){$('msg').textContent='Download cancelled.'}return}
+ try{const u=URL.createObjectURL(new Blob([t],{type:'text/html'})),a=document.createElement('a');a.href=u;a.download=f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent='Downloading '+f}catch(e){copyCode()}};
+const copyCode=async()=>{const t=html();try{await navigator.clipboard.writeText(t);$('msg').textContent='Code copied.';return}catch(e){}
+ try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(ok){$('msg').textContent='Code copied.';return}}catch(e){}
+ $('copyTa').value=t;$('copyDlg').showModal();$('copyTa').select()};
+$('copyX').onclick=()=>$('copyDlg').close();
+$('back3').onclick=()=>{S.cur=0;S.revisit=true;go(2)};
+
+const use=k=>(window.claude?.use?window.claude.use(k):Promise.resolve(null)).catch(()=>null);
+ai=use('sample');dlCap=use('downloads');
+if(S.step>1&&!S.built)S.step=1;if(S.step==3&&!S.app)S.step=2;
+go(S.step);$('h'+S.step+'s').blur();
+}
+</script>
+</body>
+</html>
